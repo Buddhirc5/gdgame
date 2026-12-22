@@ -3,7 +3,6 @@ import { pass, mrt, output, emissive, renderOutput, vec4 } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
 import { Game } from './Game.js'
 import { cheapDOF } from './Passes/cheapDOF.js'
-import { Inspector } from 'three/addons/inspector/Inspector.js'
 
 export class Rendering
 {
@@ -78,6 +77,8 @@ export class Rendering
 
         if(location.hash.match(/inspector/i))
         {
+            // Loaded on demand: the inspector is a development tool (#inspector)
+            const { Inspector } = await import('three/addons/inspector/Inspector.js')
             this.renderer.inspector = new Inspector()
         }
 
