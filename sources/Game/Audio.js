@@ -4,6 +4,7 @@ import { Game } from './Game.js'
 import { remap, remapClamp, clamp } from './utilities/maths.js'
 import gsap from 'gsap'
 import { Events } from './Events.js'
+import { storage } from './utilities/storage.js'
 
 export class Audio
 {
@@ -656,7 +657,7 @@ export class Audio
             
             Howler.mute(true)
             this.mute.active = true
-            localStorage.setItem('soundToggle', '1')
+            storage.setItem('soundToggle', '1')
             document.documentElement.classList.add('is-audio-muted')
             this.events.trigger('muteChange', [ true ])
         }
@@ -668,13 +669,13 @@ export class Audio
             
             Howler.mute(false)
             this.mute.active = false
-            localStorage.setItem('soundToggle', '0')
+            storage.setItem('soundToggle', '0')
             document.documentElement.classList.remove('is-audio-muted')
             this.events.trigger('muteChange', [ false ])
         }
 
         // From local storage
-        const soundToggleLocal = localStorage.getItem('soundToggle')
+        const soundToggleLocal = storage.getItem('soundToggle')
         if(soundToggleLocal !== null && soundToggleLocal === '1')
             this.mute.activate()
 

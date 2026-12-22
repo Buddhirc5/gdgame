@@ -22,8 +22,11 @@ export default class Keyboard
         {
             if(document.activeElement.matches('input, textarea, [contenteditable]'))
                 return
-                
-            this.pressed.push(_event.code, _event.key)
+
+            // Holding a key fires keydown repeatedly (auto-repeat): only track the initial press,
+            // otherwise the list grows for as long as the key is held and is never fully emptied
+            if(!_event.repeat)
+                this.pressed.push(_event.code, _event.key)
             this.events.trigger('down', [ _event.code, _event.key ])
         })
 

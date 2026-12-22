@@ -11,6 +11,9 @@ export class ResourcesLoader
         this.game = Game.getInstance()
         this.loaders = new Map()
         this.cache = new Map()
+
+        // A single failed download (flaky mobile network...) used to stop the whole game from starting
+        this.maxAttempts = 3
     }
 
     getLoader(_type)
@@ -86,10 +89,13 @@ export class ResourcesLoader
             }
 
             // Error
-            const error = (_file) =>
+            const error = (_file, _cause) =>
             {
-                console.log(`Resources > Couldn't load file ${_file[1]}`)
-                reject(_file[1])
+                console.error(`Resources > Couldn't load file ${_file[1]}`, _cause)
+
+                const loadError = new Error(`Couldn't load file ${_file[1]}`)
+                loadError.file = _file[1]
+                reject(loadError)
             }
 
             // Each file
@@ -108,15 +114,36 @@ export class ResourcesLoader
                 else
                 {
                     const loader = this.getLoader(_file[2])
-                    loader.load(
-                        _file[1],
-                        resource => {
-                            save(_file, resource)
-                            progress()
-                        },
-                        undefined,
-                        error
-                    )
+                    let attempts = 0
+
+                    const tryLoad = () =>
+                    {
+                        attempts++
+
+                        loader.load(
+                            _file[1],
+                            resource => {
+                                save(_file, resource)
+                                progress()
+                            },
+                            undefined,
+                            (_cause) =>
+                            {
+                                // Retry with a growing delay before giving up
+                                if(attempts < this.maxAttempts)
+                                {
+                                    console.warn(`Resources > Retrying ${_file[1]} (${attempts + 1}/${this.maxAttempts})`)
+                                    setTimeout(tryLoad, 1000 * attempts)
+                                }
+                                else
+                                {
+                                    error(_file, _cause)
+                                }
+                            }
+                        )
+                    }
+
+                    tryLoad()
                 }
             }
         })

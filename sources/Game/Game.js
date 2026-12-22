@@ -44,7 +44,6 @@ import { Notifications } from './Notifications.js'
 import { Quality } from './Quality.js'
 import { Menu } from './Menu.js'
 import { Title } from './Title.js'
-import { PreRenderer } from './PreRenderer.js'
 import { Options } from './Options.js'
 import gsap from 'gsap'
 import { Map } from './Map.js'
@@ -66,7 +65,47 @@ export class Game
 
         Game.instance = this
 
-        this.init()
+        // If anything prevents the game from starting, tell the player instead of leaving a blank screen
+        this.init().catch((error) =>
+        {
+            this.showStartupError(error)
+        })
+    }
+
+    showStartupError(error)
+    {
+        console.error('Game > Couldn\'t start', error)
+
+        if(this.startupErrorElement)
+            return
+
+        // Most common cause: no WebGL 2 (old browser or device, hardware acceleration disabled)
+        let hasWebGL2 = false
+        try
+        {
+            hasWebGL2 = !!document.createElement('canvas').getContext('webgl2')
+        }
+        catch(probeError) {}
+
+        const message = hasWebGL2
+            ? 'Something went wrong while loading. Check your internet connection and try again.'
+            : 'Your browser or device doesn\'t support WebGL 2, which this game needs. Try an up-to-date browser and make sure hardware acceleration is turned on.'
+
+        const element = document.createElement('div')
+        element.classList.add('startup-error')
+        element.setAttribute('role', 'alert')
+        element.innerHTML = /* html */`
+            <div class="startup-error-inner">
+                <div class="startup-error-title">Couldn't start the game</div>
+                <p class="startup-error-message"></p>
+                <button class="startup-error-reload">Reload</button>
+            </div>
+        `
+        element.querySelector('.startup-error-message').textContent = message
+        element.querySelector('.startup-error-reload').addEventListener('click', () => location.reload())
+        document.body.append(element)
+
+        this.startupErrorElement = element
     }
 
     async init()
@@ -78,6 +117,7 @@ export class Game
         // First batch for intro
         this.scene = new THREE.Scene()
         this.debug = new Debug()
+        await this.debug.init()
         this.resourcesLoader = new ResourcesLoader()
         this.quality = new Quality()
         this.server = new Server()
@@ -196,8 +236,12 @@ export class Game
         this.world.step(1)
 
         // Pre-render if quality high
+        // (loaded on demand: it pulls in three.js internals that are never needed with the WebGL backend used in production)
         if(this.quality.level === 0 && this.rendering.renderer.backend.isWebGPUBackend)
+        {
+            const { PreRenderer } = await import('./PreRenderer.js')
             PreRenderer.render()
+        }
 
         this.ticker.wait(3, () =>
         {

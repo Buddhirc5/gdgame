@@ -4,6 +4,7 @@ import { remapClamp, smallestAngle } from './utilities/maths.js'
 import * as THREE from 'three/webgpu'
 import { Inputs } from './Inputs/Inputs.js'
 import { clamp } from 'three/src/math/MathUtils.js'
+import { storage } from './utilities/storage.js'
 
 export class Player {
     static STATE_DEFAULT = 1
@@ -306,11 +307,11 @@ export class Player {
     setDistanceDriven() {
         this.distanceDriven = {}
 
-        const localDistanceDriven = localStorage.getItem('distanceDriven')
+        const localDistanceDriven = storage.getItem('distanceDriven')
         this.distanceDriven.value = localDistanceDriven ? parseInt(localDistanceDriven) : 0
         this.distanceDriven.floored = Math.floor(this.distanceDriven.value)
         this.distanceDriven.reset = () => {
-            localStorage.removeItem('distanceDriven')
+            storage.removeItem('distanceDriven')
             this.distanceDriven.value = 0
             this.distanceDriven.floored = 0
         }
@@ -417,14 +418,14 @@ export class Player {
     }
 
     setTimePlayed() {
-        const localTimePlayed = localStorage.getItem('timePlayed')
+        const localTimePlayed = storage.getItem('timePlayed')
         this.timePlayed = {}
         this.timePlayed.all = localTimePlayed ? parseFloat(localTimePlayed) : 0
         this.timePlayed.session = 0
         this.timePlayed.achieved = false
 
         setInterval(() => {
-            localStorage.setItem('timePlayed', this.timePlayed.all)
+            storage.setItem('timePlayed', this.timePlayed.all)
         }, 1000)
     }
 
@@ -619,7 +620,7 @@ export class Player {
         const flooredDistanceDriven = Math.floor(this.distanceDriven.value)
 
         if (flooredDistanceDriven !== this.distanceDriven.floored) {
-            localStorage.setItem('distanceDriven', flooredDistanceDriven)
+            storage.setItem('distanceDriven', flooredDistanceDriven)
             this.distanceDriven.floored = flooredDistanceDriven
         }
 

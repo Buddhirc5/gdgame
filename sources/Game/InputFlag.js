@@ -1,5 +1,6 @@
 import countriesData from '../data/countries.js'
 import { Events } from './Events.js'
+import { storage } from './utilities/storage.js'
 
 export class InputFlag
 {
@@ -67,7 +68,7 @@ export class InputFlag
         // Country code
         let countryCode = ''
 
-        const localCountryCode = localStorage.getItem('countryCode')
+        const localCountryCode = storage.getItem('countryCode')
         if(localCountryCode)
             countryCode = localCountryCode
 
@@ -226,7 +227,7 @@ export class InputFlag
                 this.currentElement.src = country.imageUrl
             if(this.buttonElement)
                 this.buttonElement.classList.add('has-flag')
-            localStorage.setItem('countryCode', country.code)
+            storage.setItem('countryCode', country.code)
         }
 
         // Selected no flag
@@ -235,7 +236,7 @@ export class InputFlag
             this.country = null
             if(this.buttonElement)
                 this.buttonElement.classList.remove('has-flag')
-            localStorage.removeItem('countryCode')
+            storage.removeItem('countryCode')
         }
 
         // Trigger event

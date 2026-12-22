@@ -1,0 +1,45 @@
+// Shown when the game can't start (no WebGL 2, assets failing to download...)
+.startup-error
+    position fixed
+    top 0
+    right 0
+    bottom 0
+    left 0
+    z-index 1000
+    display flex
+    align-items center
+    justify-content center
+    padding 20px
+    background rgba(29, 23, 33, 0.85)
+    color #ffffff
+    font-family "Nunito", sans-serif
+
+    .startup-error-inner
+        max-width 440px
+        padding 28px 32px
+        border-radius 20px
+        background #251f2b
+        box-shadow 0 10px 40px rgba(0, 0, 0, 0.45)
+        text-align center
+
+    .startup-error-title
+        margin-bottom 0.6rem
+        font-size 1.2rem
+        font-weight 900
+
+    .startup-error-message
+        margin-bottom 1.3rem
+        font-size 0.85rem
+        line-height 1.5
+        opacity 0.85
+
+    .startup-error-reload
+        padding 0.55rem 1.6rem
+        border-radius 999px
+        background #ffffff
+        color #251f2b
+        font-weight 700
+
+        &:focus-visible
+            outline 2px solid #ffffff
+            outline-offset 3px
