@@ -88,6 +88,7 @@ Push to `main` and Vercel auto-deploys. See [VERCEL.md](./VERCEL.md) for config 
 | **Shift** | Boost |
 | **V** | Cycle camera mode |
 | **Gamepad** | Full support (sticks, triggers, buttons) |
+| **Touch (phones / tablets)** | On-screen buttons: ◀ ▶ steer, ▲ accelerate, ▼ brake / reverse, ⚡ boost (or drag on the screen) |
 | **Hand tracking** | Palm tilt = throttle, hand position = steer, fist = brake, two hands = boost |
 
 ---

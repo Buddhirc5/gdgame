@@ -204,11 +204,11 @@ export class Player {
 
     setInputs() {
         this.game.inputs.addActions([
-            { name: 'forward', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowUp', 'Keyboard.KeyW', 'Gamepad.up', 'Gamepad.r2'] },
-            { name: 'right', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowRight', 'Keyboard.KeyD', 'Gamepad.right'] },
-            { name: 'backward', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowDown', 'Keyboard.KeyS', 'Gamepad.down', 'Gamepad.l2'] },
-            { name: 'left', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowLeft', 'Keyboard.KeyA', 'Gamepad.left'] },
-            { name: 'boost', categories: ['wandering', 'racing'], keys: ['Keyboard.ShiftLeft', 'Keyboard.ShiftRight', 'Gamepad.circle'] },
+            { name: 'forward', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowUp', 'Keyboard.KeyW', 'Gamepad.up', 'Gamepad.r2', 'Touch.forward'] },
+            { name: 'right', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowRight', 'Keyboard.KeyD', 'Gamepad.right', 'Touch.right'] },
+            { name: 'backward', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowDown', 'Keyboard.KeyS', 'Gamepad.down', 'Gamepad.l2', 'Touch.backward'] },
+            { name: 'left', categories: ['wandering', 'racing', 'cinematic'], keys: ['Keyboard.ArrowLeft', 'Keyboard.KeyA', 'Gamepad.left', 'Touch.left'] },
+            { name: 'boost', categories: ['wandering', 'racing'], keys: ['Keyboard.ShiftLeft', 'Keyboard.ShiftRight', 'Gamepad.circle', 'Touch.boost'] },
             { name: 'brake', categories: ['wandering', 'racing'], keys: ['Keyboard.KeyB', 'Keyboard.ControlLeft', 'Gamepad.square'] },
             { name: 'respawn', categories: ['wandering',], keys: ['Keyboard.KeyR', 'Gamepad.select'] },
             { name: 'suspensions', categories: ['wandering', 'racing'], keys: ['Keyboard.Numpad5', 'Keyboard.Space', 'Gamepad.triangle'] },

@@ -7,6 +7,7 @@ import { InteractiveButtons } from './InteractiveButtons.js'
 import { Wheel } from './Wheel.js'
 import { Nipple } from './Nipple.js'
 import { HandTracking } from './HandTracking.js'
+import { TouchControls } from './TouchControls.js'
 import ObservableSet from '../utilities/ObservableSet.js'
 
 export class Inputs {
@@ -42,6 +43,7 @@ export class Inputs {
         this.setInteractiveButtons()
         this.setNipple()
         this.setHandTracking()
+        this.touchControls = new TouchControls(this)
 
         this.addActions(actions)
 
