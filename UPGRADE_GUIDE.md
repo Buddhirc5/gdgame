@@ -39,10 +39,12 @@ npm run preview
 
 ## Do not upgrade without a plan (high risk)
 
-### Three.js (pinned to a GitHub commit)
+### Three.js
 
-- **Current:** `github:mrdoob/three.js#2880327e14e5cc4853f1f140c7aa640d760eed55` (r183dev)
-- **Risk:** The project depends on:
+- **Current:** `three@^0.183.2` (r183, from npm). It used to be pinned to a GitHub commit, which made every clean install clone the whole three.js repository.
+- **Staying on 0.183.x** (`npm update three`) is safe: patch releases only.
+- **r183 changes already handled:** `PostProcessing` was renamed `RenderPipeline`, and materials using `castShadowNode` need `renderer.shadowMap.transmitted = true` (set in `Rendering.js`).
+- **Risk of a newer major (r184+):** The project depends on:
   - `three/webgpu` and `three/tsl`
   - Internal paths: `three/src/renderers/common/CubeRenderTarget.js`, `three/src/math/MathUtils.js`
   - Addons: `three/addons/tsl/...`, `three/addons/loaders/...`, `three/addons/lines/...`, `three/examples/jsm/...`
@@ -63,7 +65,7 @@ Moving to another commit or an npm release can break:
    - Any TSL/WebGPU API renames or removals.
 4. Re-test rendering, materials, post-processing, and physics.
 
-Until then, **leave the Three.js dependency as-is** to avoid breaking the build or runtime.
+Until then, **stay on 0.183.x** to avoid breaking the build or runtime.
 
 ---
 

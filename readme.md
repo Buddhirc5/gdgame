@@ -6,11 +6,11 @@
 
 <p align="center">
   <strong>A drifting adventure across the Skyforge Isles.</strong><br>
-  Built by <a href="https://github.com/Buddhirc5">Buddhi Sandeepa</a>
+  Built by <a href="https://github.com/Buddhirc5">Buddhi Sandeepa</a>, based on <a href="https://github.com/brunosimon/folio-2025">folio-2025</a> by Bruno Simon
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Three.js-r183dev-black?logo=threedotjs" alt="Three.js" />
+  <img src="https://img.shields.io/badge/Three.js-r183-black?logo=threedotjs" alt="Three.js" />
   <img src="https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white" alt="Vite" />
   <img src="https://img.shields.io/badge/Rapier-3D_Physics-orange" alt="Rapier" />
   <img src="https://img.shields.io/badge/WebGL-Production-green?logo=webgl" alt="WebGL" />
@@ -119,7 +119,7 @@ Push to `main` and Vercel auto-deploys. See [VERCEL.md](./VERCEL.md) for config 
 
 | Layer | Technology |
 |-------|------------|
-| 3D engine | **Three.js** r183dev (TSL node materials) |
+| 3D engine | **Three.js** r183 (TSL node materials) |
 | Renderer | **WebGL** in production, WebGPU opt-in in dev (`?webgpu`) |
 | Physics | **Rapier 3D** (WASM) |
 | Audio | **Howler.js** |
@@ -180,6 +180,29 @@ resources/              # Blender files, renders, sounds (not deployed)
 
 ---
 
+## Configuration
+
+All settings are optional `VITE_*` environment variables, read at build time. Copy [`.env.example`](./.env.example) to `.env` for local development, or set them in Vercel → Project Settings → Environment Variables.
+
+| Variable | Effect |
+|----------|--------|
+| `VITE_PLAYER_SPAWN` | Respawn the player starts at (default `landing`) |
+| `VITE_MUSIC` | Start the background music playlist automatically |
+| `VITE_CIRCUIT_VIDEO_URL` | Video shown on the circuit screen (default: local best times) |
+| `VITE_WHISPERS_COUNT` | Max whispers displayed (they come from the disabled multiplayer server; default `0`) |
+| `VITE_DAY_CYCLE_PROGRESS` / `VITE_YEAR_CYCLE_PROGRESS` | Force time of day / season (0–1) |
+| `VITE_GAME_PUBLIC` | Expose `window.game` in the console |
+
+Debug helpers: add `#debug` (Tweakpane panel), `#inspector` (three.js inspector) or `#stats` to the URL. They are loaded only when requested.
+
+---
+
+## Credits
+
+This project is based on [folio-2025](https://github.com/brunosimon/folio-2025) by [Bruno Simon](https://bruno-simon.com), released under the MIT license.
+
+---
+
 ## License
 
-[MIT](./license.md) -- Buddhi Sandeepa, 2025
+[MIT](./license.md) -- Bruno Simon (original folio-2025) and Buddhi Sandeepa (modifications), 2025

@@ -31,7 +31,7 @@ There is no “version” of WebGL to configure: the browser provides WebGL 2 (o
 
 1. Open the live URL and hard refresh (or use incognito) so the browser doesn’t use an old cached bundle.
 2. In the console you should see: `[Renderer] Production: WebGL (live host)`.
-3. The canvas should not show `data-engine="... webgpu"` in production; the app is using WebGL.
+3. The canvas `data-engine` attribute always says `webgpu` (it names the `WebGPURenderer` class, which runs its WebGL backend in production); the console line above is what confirms WebGL.
 
 ## Optional: force redeploy
 

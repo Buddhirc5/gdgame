@@ -6,10 +6,10 @@
 
 | Layer | Technology |
 |-------|------------|
-| **3D engine** | **Three.js** (r183dev, from GitHub) |
+| **3D engine** | **Three.js** r183 (`three@^0.183.2` from npm) |
 | **Renderer** | **WebGPU renderer with WebGL fallback** — `THREE.WebGPURenderer` with `forceWebGL: true` by default, so production runs on **WebGL**. WebGPU is opt-in via `?webgpu`. |
 | **Shading / materials** | **TSL (Three.js Shading Language)** — `three/tsl` for node-based materials (e.g. `MeshDefaultMaterial`, bloom, DOF). |
-| **Post-processing** | Three.js PostProcessing + custom **Bloom** and **cheap DOF** passes. |
+| **Post-processing** | Three.js RenderPipeline + custom **Bloom** and **cheap DOF** passes. |
 
 **Summary:** The app uses **WebGL** by default (via Three.js WebGPU renderer in WebGL mode). WebGPU is experimental and enabled with `?webgpu` in the URL.
 
@@ -67,5 +67,5 @@ In **production** (`npm run build` / Vercel), the renderer **always uses WebGL**
 ## Other
 
 - **WASM** (e.g. Rapier) via `vite-plugin-wasm` and `vite-plugin-top-level-await`
-- **Node polyfills** for Vite build
+- No Node.js polyfills: nothing in the browser bundle needs Node built-ins
 - **dotenv** for env (e.g. `VITE_PLAYER_SPAWN`)
