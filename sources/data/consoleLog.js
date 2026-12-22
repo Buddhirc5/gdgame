@@ -26,6 +26,7 @@ const text = `
 ╚═════════════════════════╝
 
 ╔═ Credits ═══════════════╗
+║ Based on folio-2025 by Bruno Simon ⇒ https://github.com/brunosimon/folio-2025
 ║ Three.js ⇒ https://threejs.org/
 ║ Rapier  ⇒ https://rapier.rs/
 ║ Howler ⇒ https://howlerjs.com/

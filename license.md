@@ -1,6 +1,7 @@
 MIT License
 
-Copyright (c) 2025 Buddhi Sandeepa
+Copyright (c) 2025 Bruno Simon
+Copyright (c) 2025 Buddhi Sandeepa (modifications)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
