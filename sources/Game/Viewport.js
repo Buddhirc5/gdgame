@@ -1,4 +1,5 @@
 import { Events } from './Events.js'
+import { Game } from './Game.js'
 
 export class Viewport
 {
@@ -10,6 +11,13 @@ export class Viewport
         
         this.measure()
         this.setResize()
+
+        // Quality changes the resolution cap => re-measure as on a resize
+        Game.getInstance()?.quality?.events.on('change', () =>
+        {
+            this.measure()
+            this.events.trigger('change')
+        })
     }
 
     measure()
@@ -21,7 +29,8 @@ export class Viewport
         this.ratio = this.width / this.height
 
         this.pixelRatioPure = window.devicePixelRatio
-        this.pixelRatioMax = 1 // Cap at 1x for maximum GPU performance
+        // Low quality: 1x for maximum GPU performance. High quality: up to 2x, sharp on high-density screens
+        this.pixelRatioMax = Game.getInstance()?.quality?.level === 0 ? 2 : 1
         this.pixelRatio = Math.min(this.pixelRatioPure, this.pixelRatioMax)
     }
 

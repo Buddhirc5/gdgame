@@ -1,5 +1,6 @@
 import { Events } from './Events.js'
 import { Game } from './Game.js'
+import { storage } from './utilities/storage.js'
 
 export class Quality
 {
@@ -18,6 +19,11 @@ export class Quality
             this.level = 1
         else
             this.level = isMobile ? 1 : 0
+
+        // The player's own choice (Options menu) wins and is remembered between visits
+        const storedLevel = storage.getItem('quality')
+        if(storedLevel === '0' || storedLevel === '1')
+            this.level = parseInt(storedLevel, 10)
 
         // Debug
         if(this.game.debug.active)
@@ -51,6 +57,7 @@ export class Quality
             return
             
         this.level = level
+        storage.setItem('quality', String(level))
         this.events.trigger('change', [ this.level ])
     }
 }
