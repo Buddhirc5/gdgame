@@ -65,6 +65,7 @@ export class Rendering
         this.renderer.sortObjects = true
         this.renderer.domElement.classList.add('experience')
         this.renderer.shadowMap.enabled = true
+        this.renderer.shadowMap.transmitted = true // Required since three.js r183 for materials using castShadowNode (foliage, leaves, water...)
         // this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
         this.renderer.setOpaqueSort((a, b) =>
         {
@@ -91,7 +92,7 @@ export class Rendering
 
     setPostprocessing()
     {
-        this.postProcessing = new THREE.PostProcessing(this.renderer)
+        this.postProcessing = new THREE.RenderPipeline(this.renderer)
 
         const scenePass = pass(this.game.scene, this.game.view.camera)
         const scenePassColor = scenePass.getTextureNode('output')

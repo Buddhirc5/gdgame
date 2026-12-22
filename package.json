@@ -32,7 +32,7 @@
     "sharp": "^0.34.5",
     "stats-gl": "^3.6.0",
     "stylus": "^0.64.0",
-    "three": "github:mrdoob/three.js#2880327e14e5cc4853f1f140c7aa640d760eed55",
+    "three": "^0.183.2",
     "tweakpane": "^4.0.4",
     "vite": "^7.2.4",
     "vite-plugin-restart": "^0.4.1",
