@@ -1,5 +1,26 @@
 import { Events } from '../Events.js'
-import { FilesetResolver, HandLandmarker, DrawingUtils } from '@mediapipe/tasks-vision'
+
+// Version of the installed @mediapipe/tasks-vision package (injected by vite.config.js),
+// so the WASM loaded from the CDN always matches the JS API bundled with the game
+const MEDIAPIPE_WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${__MEDIAPIPE_VERSION__}/wasm`
+
+const ERROR_TEXTS = {
+    NotAllowedError: 'Camera access denied',
+    SecurityError: 'Camera access denied',
+    NotFoundError: 'No camera found',
+    OverconstrainedError: 'No camera found',
+    NotReadableError: 'Camera is busy',
+    NotSupportedError: 'Camera not supported',
+}
+
+const getErrorText = (error) =>
+{
+    // The camera API only exists on secure origins (HTTPS or localhost)
+    if(!navigator.mediaDevices)
+        return window.isSecureContext ? 'Camera not supported' : 'Camera requires HTTPS'
+
+    return ERROR_TEXTS[error?.name] || 'Hand tracking unavailable'
+}
 
 export class HandTracking {
     constructor() {
@@ -39,11 +60,17 @@ export class HandTracking {
         this.brakeIndicator = document.querySelector('.js-hand-tracking-brake-indicator')
         this.boostIndicator = document.querySelector('.js-hand-tracking-boost-indicator')
 
-        // MediaPipe
+        // MediaPipe (loaded on demand, the first time hand tracking is turned on)
+        this.mediaPipe = null
+        this.initPromise = null
         this.handLandmarker = null
         this.drawingUtils = null
         this.lastVideoTime = -1
         this.animationFrameId = null
+
+        // Incremented on every enable/disable, so an enable() still waiting on the
+        // network or the camera can tell it has been superseded and must back off
+        this.attemptId = 0
 
         // Settings
         this.smoothing = 0.3
@@ -73,6 +100,9 @@ export class HandTracking {
         if (this.enabled) return
 
         this.enabled = true
+        const attempt = ++this.attemptId
+        const isCurrent = () => this.enabled && attempt === this.attemptId
+
         this.setStatus('initializing')
 
         // Show card
@@ -80,13 +110,23 @@ export class HandTracking {
         if (this.toggleButton) this.toggleButton.classList.add('is-active')
 
         try {
-            // Initialize MediaPipe if not done
+            // Initialize MediaPipe if not done (shared promise, so quick toggles don't load it twice)
             if (!this.initialized) {
-                await this.initMediaPipe()
+                if (!this.initPromise) {
+                    this.initPromise = this.initMediaPipe().catch((error) => {
+                        this.initPromise = null // Allow a retry on the next attempt
+                        throw error
+                    })
+                }
+                await this.initPromise
             }
 
+            // Turned off (or toggled again) while MediaPipe was loading
+            if (!isCurrent()) return
+
             // Start camera
-            await this.startCamera()
+            const started = await this.startCamera(isCurrent)
+            if (!started || !isCurrent()) return
 
             this.setStatus('ready')
             this.startDetection()
@@ -95,15 +135,25 @@ export class HandTracking {
         }
         catch (error) {
             console.error('Hand tracking initialization failed:', error)
-            this.setStatus('error')
-            this.disable()
+
+            // Turned off in the meantime => nothing to report
+            if (attempt !== this.attemptId) return
+
+            // Release everything, but keep the card open so the player can see what went wrong
+            this.disable({ keepCard: true })
+            this.setStatus('error', getErrorText(error))
         }
     }
 
-    disable() {
-        if (!this.enabled) return
+    disable({ keepCard = false } = {}) {
+        if (!this.enabled) {
+            // Already off: still close a card that was left open to show an error
+            if (!keepCard && this.card) this.card.classList.remove('is-visible')
+            return
+        }
 
         this.enabled = false
+        this.attemptId++
         this.active = false
 
         // Stop detection loop
@@ -130,7 +180,7 @@ export class HandTracking {
         this.updateUI()
 
         // Hide card
-        if (this.card) this.card.classList.remove('is-visible')
+        if (this.card && !keepCard) this.card.classList.remove('is-visible')
         if (this.toggleButton) this.toggleButton.classList.remove('is-active')
 
         // Clear canvas
@@ -144,10 +194,12 @@ export class HandTracking {
     }
 
     async initMediaPipe() {
-        // Load WASM files
-        const vision = await FilesetResolver.forVisionTasks(
-            'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm'
-        )
+        // Loaded on demand: MediaPipe is only needed once the player turns hand tracking on
+        const { FilesetResolver, HandLandmarker, DrawingUtils } = await import('@mediapipe/tasks-vision')
+        this.mediaPipe = { HandLandmarker, DrawingUtils }
+
+        // Load WASM files (same version as the JS package)
+        const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL)
 
         // Create hand landmarker
         this.handLandmarker = await HandLandmarker.createFromOptions(vision, {
@@ -165,7 +217,7 @@ export class HandTracking {
         this.initialized = true
     }
 
-    async startCamera() {
+    async startCamera(isCurrent = () => true) {
         const stream = await navigator.mediaDevices.getUserMedia({
             video: {
                 width: { ideal: 640 },
@@ -174,23 +226,32 @@ export class HandTracking {
             }
         })
 
+        // Hand tracking was turned off while waiting for the camera => release it right away
+        // (otherwise the webcam would stay on with no way to turn it off)
+        if (!isCurrent()) {
+            stream.getTracks().forEach(track => track.stop())
+            return false
+        }
+
         this.video.srcObject = stream
 
-        return new Promise((resolve) => {
-            this.video.onloadedmetadata = () => {
-                this.video.play()
-
-                // Set canvas size to match video
-                this.canvas.width = this.video.videoWidth
-                this.canvas.height = this.video.videoHeight
-
-                // Initialize drawing utils
-                const ctx = this.canvas.getContext('2d')
-                this.drawingUtils = new DrawingUtils(ctx)
-
-                resolve()
-            }
+        await new Promise((resolve) => {
+            this.video.onloadedmetadata = () => resolve()
         })
+
+        if (!isCurrent()) return false
+
+        await this.video.play()
+
+        // Set canvas size to match video
+        this.canvas.width = this.video.videoWidth
+        this.canvas.height = this.video.videoHeight
+
+        // Initialize drawing utils
+        const ctx = this.canvas.getContext('2d')
+        this.drawingUtils = new this.mediaPipe.DrawingUtils(ctx)
+
+        return true
     }
 
     startDetection() {
@@ -344,7 +405,7 @@ export class HandTracking {
             // Draw connections
             this.drawingUtils.drawConnectors(
                 landmarks,
-                HandLandmarker.HAND_CONNECTIONS,
+                this.mediaPipe.HandLandmarker.HAND_CONNECTIONS,
                 { color: '#00FF88', lineWidth: 3 }
             )
 
@@ -360,7 +421,7 @@ export class HandTracking {
         }
     }
 
-    setStatus(status) {
+    setStatus(status, text = null) {
         this.status = status
 
         const statusTexts = {
@@ -372,7 +433,7 @@ export class HandTracking {
         }
 
         if (this.statusElement) {
-            this.statusElement.textContent = statusTexts[status] || status
+            this.statusElement.textContent = text || statusTexts[status] || status
         }
 
         // Update card data attribute for styling
