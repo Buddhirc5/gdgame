@@ -10,6 +10,7 @@ import { alea } from 'seedrandom'
 import { InputFlag } from '../../InputFlag.js'
 import { Area } from './Area.js'
 import { timeToRaceString, timeToReadableString } from '../../utilities/time.js'
+import { storage } from '../../utilities/storage.js'
 
 export class CircuitArea extends Area
 {
@@ -836,17 +837,20 @@ export class CircuitArea extends Area
         this.leaderboard = {}
         this.leaderboard.maxTime = 0
         this.leaderboard.scores = null
-        this.leaderboard.videoMode = true // Toggle between video and leaderboard display
         const resolution = 512
 
-        // Create video element for the display
+        // Optional video for the screen: set VITE_CIRCUIT_VIDEO_URL (e.g. a short MP4 placed in static/)
+        // Without it (or if it fails to load), the screen shows the local leaderboard
+        let videoUrl = import.meta.env.VITE_CIRCUIT_VIDEO_URL || null
+        this.leaderboard.videoMode = videoUrl !== null // Toggle between video and leaderboard display
+
+        // Create video element for the display (nothing is downloaded until the circuit is on screen)
         const video = document.createElement('video')
-        video.src = 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' // Replace with your video URL
         video.crossOrigin = 'anonymous'
         video.loop = true
         video.muted = true
         video.playsInline = true
-        video.autoplay = true
+        video.preload = 'none'
         
         // Store video reference
         this.leaderboard.video = video
@@ -890,7 +894,7 @@ export class CircuitArea extends Area
         })
         
         const baseOutput = material.outputNode
-        const videoModeUniform = uniform(1) // 1 = video mode, 0 = leaderboard mode
+        const videoModeUniform = uniform(this.leaderboard.videoMode ? 1 : 0) // 1 = video mode, 0 = leaderboard mode
         this.leaderboard.videoModeUniform = videoModeUniform
         
         material.outputNode = Fn(() =>
@@ -922,39 +926,87 @@ export class CircuitArea extends Area
         const mesh = this.references.items.get('leaderboard')[0]
         mesh.material = material
 
-        // Start video playback
-        const startVideo = () => {
-            video.play().catch((error) => {
-                console.log('Video autoplay prevented, waiting for user interaction')
-                // Add click handler to start video on user interaction
-                const handleInteraction = () => {
-                    video.play()
+        // Video playback: only while the circuit is on screen
+        let isOnScreen = false
+        let waitingForInteraction = false
+
+        const startVideo = () =>
+        {
+            if(!this.leaderboard.videoMode || !isOnScreen || !videoUrl)
+                return
+
+            // Start downloading only now
+            if(video.getAttribute('src') !== videoUrl)
+                video.src = videoUrl
+
+            video.play().catch(() =>
+            {
+                // Couldn't load => the 'error' listener below switches to the leaderboard
+                if(video.error || waitingForInteraction)
+                    return
+
+                // Autoplay prevented => retry on the next user interaction
+                waitingForInteraction = true
+                const handleInteraction = () =>
+                {
+                    waitingForInteraction = false
                     document.removeEventListener('click', handleInteraction)
                     document.removeEventListener('touchstart', handleInteraction)
+                    startVideo()
                 }
                 document.addEventListener('click', handleInteraction)
                 document.addEventListener('touchstart', handleInteraction)
             })
         }
-        startVideo()
+
+        const stopVideo = () =>
+        {
+            if(!video.paused)
+                video.pause()
+        }
+
+        // Video can't be loaded => show the leaderboard instead
+        video.addEventListener('error', () =>
+        {
+            if(!video.getAttribute('src'))
+                return
+
+            console.warn(`Circuit screen: couldn't load video "${videoUrl}", showing the leaderboard instead`)
+            this.leaderboard.videoMode = false
+            videoModeUniform.value = 0
+        })
+
+        this.events.on('frustumIn', () =>
+        {
+            isOnScreen = true
+            startVideo()
+        })
+
+        this.events.on('frustumOut', () =>
+        {
+            isOnScreen = false
+            stopVideo()
+        })
 
         // Method to set custom video URL
-        this.leaderboard.setVideoUrl = (url) => {
-            video.src = url
-            video.load()
+        this.leaderboard.setVideoUrl = (url) =>
+        {
+            videoUrl = url
+            this.leaderboard.videoMode = true
+            videoModeUniform.value = 1
             startVideo()
         }
         
-        // Toggle between video and leaderboard mode
-        this.leaderboard.toggleMode = () => {
-            this.leaderboard.videoMode = !this.leaderboard.videoMode
+        // Toggle between video and leaderboard mode (video mode needs a video URL)
+        this.leaderboard.toggleMode = () =>
+        {
+            this.leaderboard.videoMode = !this.leaderboard.videoMode && videoUrl !== null
             videoModeUniform.value = this.leaderboard.videoMode ? 1 : 0
-            
-            if(this.leaderboard.videoMode) {
+
+            if(this.leaderboard.videoMode)
                 startVideo()
-            } else {
-                video.pause()
-            }
+            else
+                stopVideo()
         }
 
         const columsSettings = [
@@ -989,7 +1041,7 @@ export class CircuitArea extends Area
                     context.fillStyle = '#ffffff'
                     context.textBaseline = 'middle'
                     context.textAlign = 'center'
-                    context.fillText('NO SCORE YET TODAY', resolution * 0.5, resolution * 0.5)
+                    context.fillText('NO SCORE YET', resolution * 0.5, resolution * 0.5)
                 }
                 else
                 {
@@ -1072,7 +1124,9 @@ export class CircuitArea extends Area
             testFlagsLoaded()
         }
 
-        this.leaderboard.update(null)
+        // Show this browser's best times (scores are stored locally, there's no server)
+        this.leaderboard.fromLocalScores = (scores) => scores.map((score) => [ score.tag || 'YOU', null, score.time ])
+        this.leaderboard.update(this.leaderboard.fromLocalScores(this.localScores.load()))
         // this.leaderboard.update([
         //     [ 'BRU', '00:25:150' ],
         //     [ 'TTU', '00:27:153' ],
@@ -1401,8 +1455,9 @@ export class CircuitArea extends Area
                 // Add to local scores
                 const scores = this.localScores.add(this.timer.elapsedTime, sanatized)
                 
-                // Update leaderboard display
+                // Update leaderboard displays (menu and circuit screen)
                 this.menu.updateLeaderboard(scores)
+                this.leaderboard.update(this.leaderboard.fromLocalScores(scores))
 
                 // Achievement
                 this.game.achievements.setProgress('circuitLeaderboard', 1)
@@ -1566,7 +1621,7 @@ export class CircuitArea extends Area
         this.localScores = {}
         this.localScores.load = () =>
         {
-            const stored = localStorage.getItem('circuitScores')
+            const stored = storage.getItem('circuitScores')
             if(stored)
             {
                 try {
@@ -1582,7 +1637,7 @@ export class CircuitArea extends Area
         {
             // Keep only top 10 scores
             const topScores = scores.slice(0, 10)
-            localStorage.setItem('circuitScores', JSON.stringify(topScores))
+            storage.setItem('circuitScores', JSON.stringify(topScores))
         }
         
         this.localScores.add = (time, tag = 'YOU') =>

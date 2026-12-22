@@ -13,7 +13,10 @@ export class Whispers
     {
         this.game = Game.getInstance()
 
-        this.count = parseInt(import.meta.env.VITE_WHISPERS_COUNT)
+        // Max number of whispers displayed. They come from the server (disabled in this offline version),
+        // so it defaults to 0 when VITE_WHISPERS_COUNT isn't set (parseInt(undefined) used to give NaN)
+        const count = parseInt(import.meta.env.VITE_WHISPERS_COUNT, 10)
+        this.count = Number.isInteger(count) && count > 0 ? count : 0
 
         this.setSounds()
         this.setFlames()
@@ -94,7 +97,11 @@ export class Whispers
         this.flames.frustumCulled = false
         this.flames.visible = true
         this.flames.position.y = 0.25
-        this.game.scene.add(this.flames)
+
+        // Nothing to draw without whispers (an empty instanced mesh is an invalid draw call:
+        // "uniform buffer too small" on WebGL, "binding size is zero" on WebGPU)
+        if(this.count > 0)
+            this.game.scene.add(this.flames)
     }
 
     setData()

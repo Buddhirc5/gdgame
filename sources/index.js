@@ -19,11 +19,17 @@ const shouldSuppressWebGPUError = (message) => {
            msg.includes("While calling [Device].CreateBindGroup")
 }
 
+// Only look at strings and error messages: serializing arbitrary logged objects
+// (JSON.stringify) could throw on circular structures or be very slow (three.js toJSON())
+const getText = (arg) => {
+    if (typeof arg === 'string') return arg
+    if (arg && typeof arg.message === 'string') return arg.message
+    return ''
+}
+
 const createFilteredConsole = (original) => {
     return function(...args) {
-        const message = args.map(arg => 
-            typeof arg === 'object' ? JSON.stringify(arg) : String(arg)
-        ).join(' ')
+        const message = args.map(getText).join(' ')
         if (!shouldSuppressWebGPUError(message)) {
             original.apply(console, args)
         }
