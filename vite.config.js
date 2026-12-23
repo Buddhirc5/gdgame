@@ -1,0 +1,1 @@
+export default { base: './', build: { target: 'es2022', chunkSizeWarningLimit: 4000, rollupOptions: { output: { manualChunks: { three: ['three'], physics: ['@dimforge/rapier3d-compat/rapier.es.js'] } } } } }

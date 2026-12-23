@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Don't Drop Grandma</title>
+<meta name="description" content="She's on the sofa. The sofa's on the roof. Nothing is tied down. Get her to bingo.">
+<meta name="theme-color" content="#1c2a2b"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23b3261e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23f6eeda'/%3E%3Ctext x='16' y='21' font-size='13' font-family='Georgia' font-weight='bold' text-anchor='middle' fill='%231c2a2b'%3E88%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<canvas id="c" aria-label="Don't Drop Grandma game view"></canvas>
+<div id="fade"></div>
+<section id="load"><p id="loadmsg">Finding her glasses</p><div class="bar"><i id="loadbar"></i></div></section>
+<section id="title" hidden>
+  <h1><span>Don’t drop</span> <span>Grandma</span></h1>
+  <p>She’s on the sofa. The sofa’s on the roof. Nothing is tied down.</p>
+  <button id="play">Drive her to bingo</button>
+  <small class="keys">Arrow keys or WASD to drive. Space for the handbrake.</small>
+</section>
+<section id="hud" hidden>
+  <div id="tea"><div class="cup"><i id="tealevel"></i></div><div><b id="teapc">100%</b><small>tea left</small></div></div>
+  <div id="clock"><small>Bingo starts in</small><b id="time">1:20</b></div>
+  <div id="speed"><b id="kmh">0</b><small>km/h</small></div>
+  <div id="route"><i id="prog"></i></div>
+  <p id="hint"></p><p id="sub" aria-live="polite"></p>
+  <button id="mute" aria-label="Sound on or off"></button>
+  <div id="pad"><div><button data-k="left" aria-label="Steer left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-k="right" aria-label="Steer right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div><button data-k="brake" aria-label="Brake and reverse">Brake</button><button data-k="gas" class="big" aria-label="Accelerate">Go</button></div></div>
+</section>
+<section id="end" hidden>
+  <div class="card">
+    <header><h2 id="verdict"></h2><div id="stars" role="img"></div><p id="quote"></p></header>
+    <div id="bingo"></div>
+    <footer><button id="again">Go again</button><button id="share" class="quiet">Share</button></footer>
+  </div>
+</section>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
