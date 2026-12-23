@@ -43,7 +43,7 @@ def tree(m,out,ncard,csize,perc,ntrunk,height):
             for v in vs: e=np.array(v.co)-mid; nor.append(tuple(e/np.linalg.norm(e)))
     lmesh=bpy.data.meshes.new('leaves'); bm.to_mesh(lmesh); bm.free(); lmesh.polygons.foreach_set('use_smooth',[True]*len(lmesh.polygons)); lmesh.normals_split_custom_set_from_vertices(nor)
     cm=bpy.data.materials.new(out+'_leaves'); cm.use_nodes=True; ti=cm.node_tree.nodes.new('ShaderNodeTexImage'); ti.image=bpy.data.images.load(R+f'card_{out}.png'); b=cm.node_tree.nodes['Principled BSDF']; cm.node_tree.links.new(ti.outputs[0],b.inputs['Base Color']); cm.node_tree.links.new(ti.outputs[1],b.inputs['Alpha']); lmesh.materials.append(cm); lo=bpy.data.objects.new('leaves',lmesh); sc.collection.objects.link(lo)
-    bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index==leaf],context='FACES'); bm.to_mesh(me); bm.free(); dec(o,ntrunk); o.name='wood'
+    bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.delete(bm,geom=[f for f in bm.faces if f.material_index!=trunk],context='FACES'); bm.to_mesh(me); bm.free(); dec(o,ntrunk); o.name='wood'
     k=height/co[:,2].max(); print('CARDS',len(crown),'k',k)
     # restore wood materials to principled
     for ma in sm.materials:
@@ -54,21 +54,21 @@ def tree(m,out,ncard,csize,perc,ntrunk,height):
 def pick(m,pred,n,s=1):
     out=[]
     for o in load(m):
-        if pred(o.name): dec(o,n); o.scale=[s*x for x in o.scale]; out.append(o)
+        if pred(o.name): dec(o,360 if 'wheel' in o.name or 'handle' in o.name else n); o.scale=[s*x for x in o.scale]; out.append(o)
     return out
 J={
  'tree_a':lambda:tree('island_tree_01','tree_a',420,.95,.42,1400,7.2),
  'tree_b':lambda:tree('tree_small_02','tree_b',420,.8,.42,1200,8.4),
- 'shrub':lambda:pick('shrub_02',lambda n:n[-1] in 'bd',2600),
+ 'shrub':lambda:pick('shrub_02',lambda n:n[-1] in 'bd',800),
  'grass':lambda:pick('grass_medium_01',lambda n:any(k in n for k in('tall_a','tall_b','tall_c','small_b','tiny_a')),330),
  'sofa':lambda:pick('sofa_02',lambda n:1,9999),
- 'lamp':lambda:pick('street_lamp_01',lambda n:1,5200),
- 'hydrant':lambda:pick('fire_hydrant',lambda n:'aged' not in n and 'chain' not in n,2600),
- 'trash':lambda:pick('metal_trash_can',lambda n:'rust' not in n,2200),
+ 'lamp':lambda:pick('street_lamp_01',lambda n:1,1700),
+ 'hydrant':lambda:pick('fire_hydrant',lambda n:'aged' not in n and 'chain' not in n and 'cap' not in n,1500),
+ 'trash':lambda:pick('metal_trash_can',lambda n:'rust' not in n,1000),
  'bag':lambda:pick('trashbag',lambda n:1,1800),
  'box':lambda:pick('cardboard_box_01',lambda n:1,600),
  'barrier':lambda:pick('concrete_road_barrier',lambda n:1,900),
- 'covered':lambda:pick('covered_car',lambda n:1,9000),
+ 'covered':lambda:pick('covered_car',lambda n:1,2400 ),
  'planter':lambda:pick('planter_box_01',lambda n:1,1500),
  'chair':lambda:pick('plastic_monobloc_chair_01',lambda n:1,1400),
  'wetsign':lambda:pick('WetFloorSign_01',lambda n:1,900),

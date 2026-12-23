@@ -4,7 +4,7 @@ import './style.css'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js'
-import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, NoiseEffect, BlendFunction, HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing'
+import { EffectComposer, RenderPass, EffectPass, BloomEffect, SMAAEffect, ToneMappingEffect, ToneMappingMode, VignetteEffect, HueSaturationEffect, BrightnessContrastEffect } from 'postprocessing'
 import { N8AOPostPass } from 'n8ao'
 import { ready, Sim, DT, len } from './sim.js'
 import { layout, buildWorld, SUN } from './world.js'
@@ -41,18 +41,17 @@ async function boot() {
   await Promise.all([track(ready()), track(document.fonts.ready), ...texs.map(k => track(retry(() => tl.loadAsync(base + 'tex/' + k + '.webp')).then(t => cache[k] = t))), ...Object.entries(models).map(([k, f]) => track(retry(() => gltf.loadAsync(base + f + '.glb')).then(g => glb[k] = g))), track(retry(() => tl.loadAsync(base + 'sky.webp')).then(t => sky = t)), track(retry(() => new HDRLoader().loadAsync(base + 'sky.hdr')).then(t => hdr = t))])
   // sky photo for the eye, HDR version of the same sky for the light. Rotated so its sun matches ours.
   const turn = Math.atan2(SUN.z, SUN.x) - Math.PI * .2; sky.mapping = hdr.mapping = THREE.EquirectangularReflectionMapping; sky.colorSpace = THREE.SRGBColorSpace; scene.background = sky; scene.backgroundIntensity = 1.9
-  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromEquirectangular(hdr).texture; scene.environment = env; scene.environmentIntensity = 1.0; scene.backgroundRotation.y = scene.environmentRotation.y = turn; hdr.dispose()
-  scene.fog = new THREE.FogExp2(0xc6d6e2, .0026)
-  const sun = new THREE.DirectionalLight(0xffd9a8, 6.6); sun.castShadow = true; sun.shadow.mapSize.setScalar(q.high ? 4096 : 1536); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 44, bottom: -30, near: 1, far: 190 }); sun.shadow.bias = -.00025; sun.shadow.normalBias = .035; sun.shadow.radius = 2.2; scene.add(sun, sun.target); scene.userData.sun = sun
+  const pm = new THREE.PMREMGenerator(renderer); env = pm.fromEquirectangular(hdr).texture; scene.environment = env; scene.environmentIntensity = q.high ? .95 : .8; scene.backgroundRotation.y = scene.environmentRotation.y = turn; hdr.dispose()
+  scene.fog = new THREE.FogExp2(0xb4c8d8, .0021)
+  const sun = new THREE.DirectionalLight(0xffd3a0, 7.2); sun.castShadow = true; sun.shadow.mapSize.setScalar(q.high ? 4096 : 1536); Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 44, bottom: -30, near: 1, far: 190 }); sun.shadow.bias = -.00025; sun.shadow.normalBias = .035; sun.shadow.radius = 2.2; scene.add(sun, sun.target); scene.userData.sun = sun
   L = layout(); const assets = { tex, glb }; world = buildWorld(scene, assets, L, q); actors = buildActors(scene, assets)
   drops = { m: new THREE.InstancedMesh(new THREE.SphereGeometry(.013, 6, 5), new THREE.MeshStandardMaterial({ color: 0x7a3a12, roughness: .1 }), 60), p: Array.from({ length: 60 }, () => ({ l: 0, p: new V3(), v: new V3() })), i: 0 }; drops.m.frustumCulled = false; scene.add(drops.m)
   composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 }); composer.addPass(new RenderPass(scene, camera))
-  if (q.high) { ao = new N8AOPostPass(scene, camera, 1, 1); Object.assign(ao.configuration, { aoRadius: 1.4, distanceFalloff: .6, intensity: 2.6, halfRes: true, depthAwareUpsampling: true, gammaCorrection: false }); ao.setQualityMode('Medium'); composer.addPass(ao) }
-  const fx = [new SMAAEffect(), new BloomEffect({ intensity: .5, luminanceThreshold: 1.05, luminanceSmoothing: .25, mipmapBlur: true, radius: .62 }), new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new HueSaturationEffect({ saturation: .16 }), new BrightnessContrastEffect({ contrast: .1, brightness: .03 }), new VignetteEffect({ offset: .28, darkness: .36 })]
-  if (q.high) { const n = new NoiseEffect({ premultiply: true, blendFunction: BlendFunction.SOFT_LIGHT }); n.blendMode.opacity.value = .07; fx.push(n) }
+  if (q.high) { ao = new N8AOPostPass(scene, camera, 1, 1); Object.assign(ao.configuration, { aoRadius: 1.4, distanceFalloff: .6, intensity: 2, halfRes: true, depthAwareUpsampling: true, gammaCorrection: false }); ao.setQualityMode('Medium'); composer.addPass(ao) }
+  const fx = [new SMAAEffect(), new BloomEffect({ intensity: .5, luminanceThreshold: 1.05, luminanceSmoothing: .25, mipmapBlur: true, radius: .62 }), new ToneMappingEffect({ mode: ToneMappingMode.AGX }), new HueSaturationEffect({ saturation: .24 }), new BrightnessContrastEffect({ contrast: .16, brightness: .0 }), new VignetteEffect({ offset: .28, darkness: .36 })]
   composer.addPass(new EffectPass(camera, ...fx)); resize(); reset(); renderer.compile(scene, camera)
   $('load').hidden = true; $('title').hidden = false; $('fade').style.opacity = 0; requestAnimationFrame(t => { last = t; frame(t) })
-  window.__game = { get sim() { return sim }, get mode() { return mode }, input, renderer, camera, actors, start, hits, set slow(v) { slow = v }, warp }
+  window.__game = { ao, cost() { const i = renderer.info; i.autoReset = false; i.reset(); composer.render(.016); const r = { calls: i.render.calls, tris: i.render.triangles }; i.autoReset = true; return r }, get sim() { return sim }, get mode() { return mode }, input, renderer, camera, actors, start, hits, warp, state: () => ({ mode, replay: !!replay, s: Math.round(sim.travel), v: Math.round(sim.speed * 3.6), tea: +sim.tea.toFixed(2), clock: Math.round(clock), hits: [...hits] }), ff(sec, drive, until) { const n = sec * 60; for (let i = 0; i < n; i++) { drive?.(sim, input); update(1 / 60, performance.now() + i * 16.7); if (until?.(mode, replay)) break } last = performance.now() } }
 }
 function resize() { const w = innerWidth, h = innerHeight; adapt.max = Math.min(devicePixelRatio, q.high ? 1.75 : 1.5); renderer.setPixelRatio(adapt.max * adapt.pr); composer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 66 : 48; camera.updateProjectionMatrix() }
 addEventListener('resize', () => composer && resize())
@@ -114,6 +113,7 @@ function look(dt, now) {
   else if (mode === 'drive') { const v = Math.max(0, sim.speed); cp.copy(c).addScaledVector(fw, -(6.0 + v * .06)).add(new V3(0, 3.75, 0)); ct.copy(c).addScaledVector(fw, 2.6).add(new V3(0, 1.5, 0)); fov += v * .32; k = 6 }
   else if (replay) { const g = actors.bones.head.getWorldPosition(new V3()), s = replay.shot; if (s === 0) { cp.copy(replay.mid).add(replay.side.clone().multiplyScalar(5.4)); cp.y = Math.max(height(cp.x, -cp.z) + .55, replay.mid.y - 1.2) } else cp.copy(g).addScaledVector(fw, -2.1).add(new V3(.7, .35, 0)); ct.copy(g); ct.y -= s ? .1 : .35; fov = s ? 42 : 38; k = s ? 9 : 99 }
   else if (mode === 'fall') { const g = actors.bones.spine_02.getWorldPosition(new V3()); cp.copy(g).addScaledVector(fw, -3.3).add(new V3(1.6, 1.1, 1)); cp.y = Math.max(cp.y, height(cp.x, -cp.z) + .8); ct.copy(g); fov = 46; k = 3.2 }
+  else if (mode === 'end' && !hits.has('made')) { const g = actors.bones.spine_02.getWorldPosition(new V3()), a = .6 + modeT * .05, w = innerWidth > 700; cp.copy(g).add(new V3(Math.sin(a) * 3.1, 1.35, Math.cos(a) * 3.1)); const r = new V3(Math.cos(a), 0, -Math.sin(a)); ct.copy(g).addScaledVector(r, w ? .95 : 0); if (!w) ct.y -= .75; fov = 46; k = 2.6 }
   else { const a = 2.5 + modeT * .07, g = c; cp.copy(g).add(new V3(Math.sin(a) * 5.2, 3.0, Math.cos(a) * 5.2 + 1)); if (modeT < 99) { cp.copy(c).addScaledVector(fw, -5.0).add(new V3(2.4, 2.75, 0)) } ct.copy(c).addScaledVector(fw, .6).add(new V3(innerWidth > 700 ? 1.6 : 0, 2.25, 0)); fov = 44; k = 2 }
   const a = 1 - Math.exp(-k * dt); if (k > 50) { camP.copy(cp); camT.copy(ct) } else { camP.lerp(cp, a); camT.lerp(ct, Math.min(1, a * 1.5)) }
   const gy = height(camP.x, -camP.z) + .45; if (camP.y < gy) camP.y = gy
@@ -138,7 +138,10 @@ $('share').onclick = async () => { const text = window.__share, url = location.o
 
 const t0 = { hud: 0 }
 function frame(now) {
-  requestAnimationFrame(frame); const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; modeT += dt
+  requestAnimationFrame(frame); const dt = Math.min(.05, Math.max(.001, (now - last) / 1000)); last = now; update(dt, now); composer.render(dt); pace(dt)
+}
+function update(dt, now) {
+  modeT += dt
   if (replay) { replay.i += dt * 60 * replay.rate; const n = replay.f.length - 1, i = Math.min(n, replay.i | 0); blend(replay.f[i], replay.f[Math.min(n, i + 1)], Math.min(1, replay.i - i), pose); if (replay.i >= n) { replay = null; slow = 1; finish() } }
   else if (mode !== 'end') step(dt); else { sim.step({}); snapshot(sim, pose) }
   if (mode === 'fall' && !replay) { slow = modeT < 1.7 ? .22 : .9; if (modeT > 3.4 && hist.length > 200) { const f = hist.slice(-Math.min(hist.length, 215), -40), c = f[0].slice(0, 3), e = f[f.length - 1].slice(26, 29), mid = new V3((c[0] + e[0] * 2) / 3, (c[1] + e[1] * 2) / 3 + 1, (c[2] + e[2] * 2) / 3), dir = new V3(e[0] - c[0], 0, e[2] - c[2]).normalize(), fall = new V3(e[0] - c[0], 0, 0); replay = { f, i: 0, rate: .55, shot: 0, mid, side: new V3(-dir.z, 0, dir.x) }; if (replay.side.dot(SUN) < 0) replay.side.negate(); hint('Instant replay') } else if (modeT > 3.4) finish() }
@@ -151,7 +154,8 @@ function frame(now) {
   const n = { bin: 0, bag: 0, box: 0, chair: 0 }, M = new THREE.Matrix4(), P = new V3(), Qq = new THREE.Quaternion(), one = new V3(1, 1, 1); if (!loose.init || (loose.f = (loose.f || 0) + 1) % 1 === 0) { for (const l of sim.loose) { if (!l.p.kind) continue; const i = n[l.p.kind]++; if (loose.init && l.b.isSleeping()) continue; const t = l.b.translation(), r = l.b.rotation(); M.compose(P.set(t.x, t.y, t.z), Qq.set(r.x, r.y, r.z, r.w), one); for (const im of world.loose[l.p.kind]) { im.setMatrixAt(i, dm.multiplyMatrices(M, im.userData.base)); im.instanceMatrix.needsUpdate = true } } loose.init = loose.sim === sim; loose.sim = sim }
   look(dt, now); world.tick(now / 1000, camera.position.z)
   if (mode === 'drive' && (t0.hud += dt) > .08) { t0.hud = 0; $('kmh').textContent = Math.abs(sim.speed * 3.6).toFixed(0); $('teapc').textContent = Math.round(sim.tea * 100) + '%'; $('tealevel').style.height = sim.tea * 88 + '%'; const r = Math.max(0, LIMIT - clock); $('time').textContent = r ? `${r / 60 | 0}:${String(Math.floor(r % 60)).padStart(2, '0')}` : 'Late'; $('clock').classList.toggle('late', r < 15); $('prog').style.width = Math.max(0, sim.travel / (LENGTH - 12) * 100) + '%' }
-  composer.render(dt)
+}
+function pace(dt) {
   // keep it smooth: trade resolution for frame rate on slower phones
   adapt.t += dt; adapt.n++; if (adapt.t > 2.5 && !document.hidden) { const fps = adapt.n / adapt.t; adapt.t = adapt.n = 0; const w = fps < 40 ? Math.max(.55, adapt.pr - .12) : fps > 57 ? Math.min(1, adapt.pr + .06) : adapt.pr; if (Math.abs(w - adapt.pr) > .01 && !params.has('fixed')) { adapt.pr = w; resize() } }
 }
